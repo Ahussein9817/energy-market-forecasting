@@ -70,4 +70,4 @@ Against the real database: the first live forecast (made 00:58 ET, before the pr
 
 ## What this is not
 
-Not deployed or hosted, no TLS or read authentication (local use), a short operating history (no performance claim), Docker files not yet verified by a CI run. Do not describe it as an operational production system.
+As of Phase 2 (November 2026), before the daily forecast job existed: not deployed or hosted, no TLS or read authentication (local use), a short operating history (no performance claim), Docker files not yet verified by a CI run. Do not describe it as an operational production system.

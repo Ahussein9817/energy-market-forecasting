@@ -7,19 +7,19 @@ Forecasts the next day's hourly electricity prices from public NYISO and weather
 
 **Live forecasts:** [a daily page](https://ahussein9817.github.io/energy-market-forecasting/) shows each morning's forecast and its error against repeating yesterday's price. A scheduled GitHub Actions job (`.github/workflows/live.yml`, `energy_service/live.py`) rebuilds the data, retrains on data up to the last finished quarter and saves forecasts and scores on the `live-data` branch. Forecasts made after 09:30 ET are marked late and left out, and no average is shown before 10 days count.
 
-**Status:** Research backtests plus a production-style application that runs locally: scheduled ingestion and forecasting with a baseline fallback, monitoring, a read-only API with one key-protected admin endpoint, a dashboard, and Docker Compose files. Apart from the daily forecast job, the service is not deployed or hosted. A reproducible NYISO data pipeline, a walk-forward day-ahead price backtest (naive, SARIMAX, XGBoost) and a forecast-weather experiment exist, with tests and CI. Shock/causal analysis, gas data and deep models are **not** done (see "Current Progress").  
+**Status:** Research backtests plus a production-style application: scheduled ingestion and forecasting with a baseline fallback, monitoring, a read-only API with one key-protected admin endpoint, a dashboard and Docker Compose files. The daily forecast job runs on GitHub Actions and publishes its page. The API and dashboard run locally and are not hosted.
 **Timeline:** Repository created 2025-12-22 (git history); earlier dates in a removed notebook and a previous README version were not backed by commits.
 
 ---
 
-## Current state (verified 2026-11-11)
+## Current state
 
 What exists in this repository:
-- **Real-data foundation (added 2026-11-11):** `src/data_loader.py` and `scripts/build_dataset.py` download NYISO day-ahead zonal prices and integrated load plus Open-Meteo temperature for 2019-2024 (no API keys), with DST-safe UTC timestamps. Measured result (`docs/data-quality-report.md`): 52,608 hourly rows per zone for each series, no missing hours, no duplicates, 15 price zones (789,120 price rows) and 11 load zones (578,688 load rows). Sources, caveats and the move from PJM to NYISO are in `docs/data-sources.md`. 12 unit tests cover the parsers (including both DST transitions), retry/caching and weather parsing.
+- **Real-data foundation:** `src/data_loader.py` and `scripts/build_dataset.py` download NYISO day-ahead zonal prices and integrated load plus Open-Meteo temperature for 2019-2024 (no API keys), with DST-safe UTC timestamps. Measured result (`docs/data-quality-report.md`): 52,608 hourly rows per zone for each series, no missing hours, no duplicates, 15 price zones (789,120 price rows) and 11 load zones (578,688 load rows). Sources, caveats and the move from PJM to NYISO are in `docs/data-sources.md`. 12 unit tests cover the parsers (including both DST transitions), retry/caching and weather parsing.
 
-- **Forecasting backtest (added 2026-11-11):** walk-forward day-ahead forecasts for the N.Y.C. zone over 2023-01-01 to 2024-12-30 (730 days, 17,520 hourly points) from two naive benchmarks, SARIMAX and XGBoost; results below and in `results/backtest_report.md`.
+- **Forecasting backtest:** walk-forward day-ahead forecasts for the N.Y.C. zone over 2023-01-01 to 2024-12-30 (730 days, 17,520 hourly points) from two naive benchmarks, SARIMAX and XGBoost; results below and in `results/backtest_report.md`.
 
-What does **not** exist: natural-gas data in the model, LSTM or other deep models, any causal or shock analysis, any live or trading use. The data is NYISO (not PJM as originally planned). The original plan also covered shock and causal analysis; none of it is built.
+What does **not** exist: natural-gas data in the model, LSTM or other deep models, any causal or shock analysis, any trading use. The data is NYISO (not PJM as originally planned). The original plan also covered shock and causal analysis; none of it is built.
 
 ## Does natural gas price help? (tested 2026-12-30)
 
@@ -93,15 +93,17 @@ energy-market-forecasting/
 - [x] Operational definition (origin, legal inputs) verified from NYISO publication times; operational-origin backtest with a pre-registered serving rule
 - [x] Operational core: incremental idempotent ingestion with validation and provenance, SQLite store, model registry with hash check, forecast job with baseline fallback, evaluation job
 - [x] Production-style layer (local): monitoring with events and alerts, read-only API plus a key-protected admin endpoint, dashboard, scheduler, backup/restore, structured logs, Docker Compose, CI jobs, runbook
+- [x] Daily live forecasts published with their errors
+- [x] Natural-gas price tested as an input (it did not reduce error)
 
 ### Not done
-- [ ] Natural-gas, generation-mix and outage data (gas needs a free EIA API key)
+- [ ] Generation-mix and outage data
 - [ ] Confirming identical predictions from a second full backtest run
 - [ ] LSTM, Random Forest, event/shock analysis, any causal claim
-- [ ] Evidence from live operation: only one live forecast exists so far; no performance claim rests on live data
-- [ ] Any hosted deployment (evaluated in the roadmap, not approved), TLS/authentication for non-local use, automatic retraining
+- [ ] Evidence from live operation: too few live days so far for any performance claim
+- [ ] Hosting the API and dashboard (only the daily forecast page is hosted), TLS and authentication for non-local use, automatic retraining of the local service
 - [ ] Confirmation of NYISO's current official market schedule (the 05:00 ET close is from a 2013 NYISO document)
-- [ ] NYISO data-licence review
+- [ ] Permission from NYISO to republish its prices (its legal notice grants none, so the live page shows none)
 
 ---
 
@@ -127,7 +129,7 @@ python scripts/run_backtest.py           # about 39 minutes
 python scripts/run_forecast_weather.py   # fetches archived GFS forecasts, about 15 seconds
 ```
 
-## Forecast-weather experiment (added 2026-11-12)
+## Forecast-weather experiment
 
 The 5.02 MAE above uses perfect-foresight weather. This experiment replaces it with an archived **day-ahead forecast**: GFS 2 m temperature from the Open-Meteo Previous Runs API issued 1 day before the valid hour (a 2-day lead is the leakage-safe sensitivity, because the run initialisation time behind the 1-day value is undocumented). Same walk-forward protocol and the same frozen XGBoost hyperparameters (chosen on 2022 using the oracle feature set; not retuned). Code: `scripts/run_forecast_weather.py`, `src/forecast_weather.py`; report: `results/forecast_weather_report.md`; regenerate metrics with `python scripts/evaluate_forecast_weather.py`.
 
@@ -173,7 +175,7 @@ What it does and does not do:
 - **API:** `/health`, `/ready` (503 with reasons when prices are stale), `/models`, `/forecasts/latest`, `/forecasts`, `/monitoring/summary` change nothing. `POST /admin/forecasts/generate` creates a forecast, is disabled unless `ENERGY_API_KEY` is set, needs the `X-API-Key` header, is rate-limited, and accepts only today or yesterday as origin. No request trains a model.
 - **Dashboard** (Streamlit, read-only): tomorrow's forecast with provenance and fallback/late banners; baseline vs model performance, error by hour and over time, price spikes (with a warning when fewer than 10 days are scored); data health and recent jobs; and a per-day investigation view.
 - **Operations:** a scheduler (05:00 and 09:45 ET, DST-safe, with catch-up after downtime), backup/restore, JSON logs with secret redaction, a deployment verification script, and CI jobs for tests, regeneration, secrets, dependency audit and a Docker build-and-verify.
-- **Limits:** one live forecast has been scored (n=1), so there is **no live performance claim**; the Docker files are verified by the CI `docker` job (build, health checks, verification script) but have not been run on the author's own machine; ports are local-only with no TLS or read authentication; no hosted deployment; one zone and a short operating history. It is not a production system.
+- **Limits:** the daily live forecasts have only just started, so there is **no live performance claim** until 10 on-time days are scored; the Docker files are verified by the CI `docker` job (build, health checks, verification script) but have not been run on the author's own machine; ports are local-only with no TLS or read authentication; no hosted deployment; one zone and a short operating history. It is not a production system.
 
 ---
 
