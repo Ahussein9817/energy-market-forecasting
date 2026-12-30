@@ -6,15 +6,13 @@ Forecasts the next day's hourly electricity prices from public NYISO and weather
 **Main result:** using only information available at 05:00 ET, before the day-ahead market closes, XGBoost with a weather forecast had 16% lower error than repeating yesterday's price (MAE 4.84 vs 5.78 $/MWh, 709 days, 95% CI of the difference [-1.36, -0.56]). This is a retrospective backtest on one zone, not a trading result. Details are under "Key Findings".
 
 **Status:** Research backtests plus a production-style application that runs locally: scheduled ingestion and forecasting with a baseline fallback, monitoring, a read-only API with one key-protected admin endpoint, a dashboard, and Docker Compose files. Not deployed or hosted; no operating history. A reproducible NYISO data pipeline, a walk-forward day-ahead price backtest (naive, SARIMAX, XGBoost) and a forecast-weather experiment exist, with tests and CI. Shock/causal analysis, gas data and deep models are **not** done (see "Current Progress").  
-**Timeline:** Repository created 2025-12-22 (git history); earlier dates in the notebook and a previous README version were not backed by commits.
+**Timeline:** Repository created 2025-12-22 (git history); earlier dates in a removed notebook and a previous README version were not backed by commits.
 
 ---
 
 ## Current state (verified 2026-11-11)
 
 What exists in this repository:
-- `notebooks/01_data_exploration.ipynb`: exploratory analysis on a **synthetic, `np.random`-generated price series**. No saved outputs. It tells us nothing about real electricity markets.
-- `notebooks/02_feature_engineering.ipynb`: empty placeholder.
 - **Real-data foundation (added 2026-11-11):** `src/data_loader.py` and `scripts/build_dataset.py` download NYISO day-ahead zonal prices and integrated load plus Open-Meteo temperature for 2019-2024 (no API keys), with DST-safe UTC timestamps. Measured result (`docs/data-quality-report.md`): 52,608 hourly rows per zone for each series, no missing hours, no duplicates, 15 price zones (789,120 price rows) and 11 load zones (578,688 load rows). Sources, caveats and the move from PJM to NYISO are in `docs/data-sources.md`. 12 unit tests cover the parsers (including both DST transitions), retry/caching and weather parsing.
 
 - **Forecasting backtest (added 2026-11-11):** walk-forward day-ahead forecasts for the N.Y.C. zone over 2023-01-01 to 2024-12-30 (730 days, 17,520 hourly points) from two naive benchmarks, SARIMAX and XGBoost; results below and in `results/backtest_report.md`.
@@ -74,8 +72,7 @@ energy-market-forecasting/
 │   └── check_secrets.py            # CI secret scan
 ├── results/                    # committed predictions, metrics, reports, run metadata
 ├── docs/                       # data sources, data-quality report, claim-evidence table
-├── tests/                      # offline tests (network is mocked)
-└── notebooks/                  # 01 uses synthetic data (not real prices); 02 is an empty placeholder
+└── tests/                      # offline tests (network is mocked)
 ```
 
 ---

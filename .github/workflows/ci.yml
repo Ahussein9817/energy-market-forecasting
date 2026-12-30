@@ -40,7 +40,9 @@ jobs:
       - name: No credentials in tracked files
         run: python scripts/check_secrets.py
       - name: Pinned dependencies have no known vulnerabilities
-        run: pip-audit -r requirements.txt --progress-spinner off
+        # CVE-2026-137940 (pillow, pulled in by streamlit and matplotlib): no patched release as of
+        # 2026-12-29, and this project never opens image files. Remove the ignore once one exists.
+        run: pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
 
   docker:
     runs-on: ubuntu-latest

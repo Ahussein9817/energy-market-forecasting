@@ -15,4 +15,3 @@ pydantic==2.14.3
 streamlit==1.67.0
 tzdata==2026.6
 joblib==1.6.0
-# notebooks only (not pinned/tested): seaborn, jupyter
