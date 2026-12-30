@@ -11,7 +11,7 @@ All sources below were reachable without an API key on 2026-11-11. Coverage and 
 
 **Why NYISO rather than PJM (the original README's focus):** PJM's Data Miner and the EIA API require registration/keys; NYISO publishes free CSVs, so the pipeline is reproducible from a fresh clone. This is a change of market from the original plan, not an oversight.
 
-**Not yet included:** natural gas prices (Henry Hub is available through the EIA API, which needs a free key), generation mix/fuel, real-time prices, outage or event data. Nothing in this repo should be read as covering them.
+**Not in the model:** natural gas prices (Henry Hub from the EIA API, free key, was tested on 2026-12-30 and did not reduce error; see the README), generation mix/fuel, real-time prices, outage or event data. Nothing in this repo should be read as covering the last three.
 
 **NYISO publication behaviour (verified 2026-11-13, see `docs/operational-timing.md`):** day-ahead prices for D+1 are posted ~09:32 ET on day D; actual load ~00:20 ET on D+1 and may be revised later; daily files are a rolling ~12-day window while the current month's zip holds the whole month and updates daily. Every fetched file is recorded with its URL, `Last-Modified` and SHA-256 in the operational database (not committed).
 

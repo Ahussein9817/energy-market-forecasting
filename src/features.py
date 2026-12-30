@@ -15,7 +15,8 @@ rows are dropped (never filled).
 
 OPERATIONAL sets (origin 05:00 ET on day D, target T = D+1; see docs/operational-timing.md):
 OB = prices (through D) + calendar + load through D-1 (load_d2, load_d7);
-OD = OB + forecast temperature of T. They use neither the load nor the observed temperature of
+OD = OB + forecast temperature of T; ODG = OD + gas price as published at the origin (src/gas.py).
+These sets use neither the load nor the observed temperature of
 day D, which are not known at the origin. `panels["temp_fc"]` for OD must come from a forecast
 issued at least ~48 h before the valid time (Open-Meteo previous_day2) in backtests.
 """
@@ -23,7 +24,7 @@ issued at least ~48 h before the valid time (Open-Meteo previous_day2) in backte
 import pandas as pd
 from pandas.tseries.holiday import USFederalHolidayCalendar
 
-FEATURE_SETS = ("A", "B", "C", "D", "OB", "OD")
+FEATURE_SETS = ("A", "B", "C", "D", "OB", "OD", "ODG")
 
 
 def _long(frame: pd.DataFrame, name: str) -> pd.Series:
@@ -37,7 +38,7 @@ def make_features(panels: dict[str, pd.DataFrame], feature_set: str):
     if feature_set not in FEATURE_SETS:
         raise ValueError(f"feature_set must be one of {FEATURE_SETS}")
     price, load, temp = panels["price"], panels["load"], panels["temp"]
-    if feature_set in ("D", "OD") and "temp_fc" not in panels:
+    if feature_set in ("D", "OD", "ODG") and "temp_fc" not in panels:
         raise ValueError("feature sets D and OD need panels['temp_fc'] (forecast temperature)")
     if not (price.index.is_monotonic_increasing and (price.index.to_series().diff().dropna() == pd.Timedelta(days=1)).all()):
         raise ValueError("panel must have contiguous, sorted daily index")
@@ -55,11 +56,14 @@ def make_features(panels: dict[str, pd.DataFrame], feature_set: str):
     if feature_set == "C":
         cols["temp_t"] = _long(temp, "temp_t")            # target day: oracle weather
         cols["temp_d1"] = _long(temp.shift(1), "temp_d1")
-    if feature_set in ("OB", "OD"):
+    if feature_set in ("OB", "OD", "ODG"):
         cols["load_d2"] = _long(load.shift(2), "load_d2")  # load of D-1: the latest full day at the origin
         cols["load_d7"] = _long(load.shift(7), "load_d7")
-    if feature_set == "OD":
+    if feature_set in ("OD", "ODG"):
         cols["temp_fc_t"] = _long(panels["temp_fc"], "temp_fc_t")
+    if feature_set == "ODG":
+        for nm in ("gas_last", "gas_mean5"):
+            cols[nm] = _long(panels[nm], nm)
     if feature_set == "D":
         cols["temp_fc_t"] = _long(panels["temp_fc"], "temp_fc_t")   # forecast for the target day
         cols["temp_d1"] = _long(temp.shift(1), "temp_d1")           # observed on day D (known at origin)

@@ -19,7 +19,11 @@ What exists in this repository:
 
 - **Forecasting backtest (added 2026-11-11):** walk-forward day-ahead forecasts for the N.Y.C. zone over 2023-01-01 to 2024-12-30 (730 days, 17,520 hourly points) from two naive benchmarks, SARIMAX and XGBoost; results below and in `results/backtest_report.md`.
 
-What does **not** exist: natural-gas data, LSTM or other deep models, any causal or shock analysis, any live or trading use. The data is NYISO (not PJM as originally planned). The original plan also covered shock and causal analysis; none of it is built.
+What does **not** exist: natural-gas data in the model, LSTM or other deep models, any causal or shock analysis, any live or trading use. The data is NYISO (not PJM as originally planned). The original plan also covered shock and causal analysis; none of it is built.
+
+## Does natural gas price help? (tested 2026-12-30)
+
+No, not in this setup. Adding Henry Hub spot prices as released at the forecast origin (the latest price and the mean of the last five) gave MAE 4.87 vs 4.84 $/MWh without gas over the same 709 days (95% CI of the daily difference [-0.28, +0.32], Diebold-Mariano p = 0.85), so gas was not added to the model. It was worse in 2023 and better in 2024. Likely reasons, not tested: EIA releases these prices weekly, so they are up to about a week old, and Henry Hub is in Louisiana, not New York. The 2023-2024 window had been looked at before. Rule fixed in advance in `scripts/run_gas_experiment.py`; numbers in `results/gas_experiment.json`. Gas data: U.S. Energy Information Administration (December 2026).
 
 ## Backtest results (NYISO N.Y.C. zone, day-ahead price, 2023-2024)
 
