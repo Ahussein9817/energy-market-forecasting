@@ -1,12 +1,14 @@
 
-# Energy Market Price Forecasting Under Exogenous Shocks
+# Day-Ahead Electricity Price Forecasting (New York City)
+
+Forecasts the next day's hourly electricity prices from public NYISO and weather data, and runs as a local service with scheduled jobs, monitoring, an API and a dashboard.
+
+**Main result:** using only information available at 05:00 ET, before the day-ahead market closes, XGBoost with a weather forecast had 16% lower error than repeating yesterday's price (MAE 4.84 vs 5.78 $/MWh, 709 days, 95% CI of the difference [-1.36, -0.56]). This is a retrospective backtest on one zone, not a trading result. Details are under "Key Findings".
 
 **Status:** Research backtests plus a production-style application that runs locally: scheduled ingestion and forecasting with a baseline fallback, monitoring, a read-only API with one key-protected admin endpoint, a dashboard, and Docker Compose files. Not deployed or hosted; no operating history. A reproducible NYISO data pipeline, a walk-forward day-ahead price backtest (naive, SARIMAX, XGBoost) and a forecast-weather experiment exist, with tests and CI. Shock/causal analysis, gas data and deep models are **not** done (see "Current Progress").  
-**Timeline:** Repository created 2025-12-22 (git history); earlier dates in the notebook and a previous README version were not backed by commits.  
-**Original goal (partly done):** Build time-series forecasting models to predict electricity price volatility and analyze the causal impact of exogenous shocks (weather extremes, geopolitical events, supply disruptions) on energy markets.
+**Timeline:** Repository created 2025-12-22 (git history); earlier dates in the notebook and a previous README version were not backed by commits.
 
 ---
-
 
 ## Current state (verified 2026-11-11)
 
@@ -17,7 +19,7 @@ What exists in this repository:
 
 - **Forecasting backtest (added 2026-11-11):** walk-forward day-ahead forecasts for the N.Y.C. zone over 2023-01-01 to 2024-12-30 (730 days, 17,520 hourly points) from two naive benchmarks, SARIMAX and XGBoost; results below and in `results/backtest_report.md`.
 
-What does **not** exist: natural-gas data, LSTM or other deep models, any causal or shock analysis, any live or trading use. The data is NYISO (not PJM as originally planned). Sections of this README labelled as the original plan (Methodology, Data Sources, shock variables) describe intended work, not results.
+What does **not** exist: natural-gas data, LSTM or other deep models, any causal or shock analysis, any live or trading use. The data is NYISO (not PJM as originally planned). The original plan also covered shock and causal analysis; none of it is built.
 
 ## Backtest results (NYISO N.Y.C. zone, day-ahead price, 2023-2024)
 
@@ -38,61 +40,6 @@ What this does and does not show:
 - No natural-gas, generation-mix or outage data is used; those are the main known drivers and would be the next thing to add. One zone, one 2-year window, day-ahead prices only.
 - The metrics are regenerable from the committed predictions with `python scripts/evaluate_predictions.py` (verified identical to the saved metrics). The full backtest was run once (about 39 minutes); re-running it from scratch to confirm identical predictions has not been done. Run metadata (package versions, data checksums, tuning grid, git commit) is in `results/run_metadata.json`.
 - Not a trading result and no claim of trading experience: this is a retrospective forecast evaluation.
-
-## Project Overview
-
-> **Scope note.** The Project Overview, Methodology and Data Sources sections below are the original project plan (their EIA/NOAA/PJM sources were not used). What has actually been built and measured is described in "Current state", "Backtest results" and "Forecast-weather experiment". The shock/causal-analysis question (2), LSTM, Random Forest and directional accuracy are **not implemented**; MAPE is deliberately not used (see Backtest results).
-
-This project investigates how electricity prices respond to various external factors and develops predictive models to forecast short-term price movements. The focus is on understanding both predictable patterns (seasonality, demand cycles) and unpredictable shocks (extreme weather, geopolitical tensions, infrastructure failures).
-
-### Research Questions
-1. How accurately can we forecast day-ahead electricity prices using historical market data and weather variables?
-2. What is the causal impact of specific exogenous shocks (e.g., cold snaps, supply chain disruptions) on price volatility?
-3. Which modeling approach (statistical vs. machine learning) performs best for different forecasting horizons?
-
----
-
-## Methodology
-
-### Modeling Approaches
-- **Baseline Models:** Naive forecasts, moving averages, ARIMA
-- **Statistical Time Series:** SARIMAX (capturing seasonality and exogenous variables)
-- **Machine Learning:** XGBoost, Random Forest (with engineered features)
-- **Deep Learning:** LSTM networks (for capturing long-term dependencies)
-
-### Evaluation Metrics
-- Mean Absolute Error (MAE)
-- Root Mean Squared Error (RMSE)
-- Mean Absolute Percentage Error (MAPE)
-- Directional accuracy (predicting price increases vs. decreases)
-
-### Causal Analysis
-- Event study methodology to isolate impact of specific shocks
-- Counterfactual analysis comparing actual prices to model predictions without shock variables
-- Sensitivity analysis across different market conditions
-
----
-
-## Data Sources
-
-### Primary Data
-- **Electricity Prices:** US Energy Information Administration (EIA) - day-ahead and real-time LMP data
-- **Weather Data:** NOAA Climate Data Online (temperature, precipitation, wind speed)
-- **Energy Demand:** EIA hourly electricity demand by region
-- **Natural Gas Prices:** Henry Hub spot prices (strong correlation with electricity)
-
-### Exogenous Shock Variables
-- Extreme weather events (heat waves, cold snaps, hurricanes)
-- Geopolitical events (sanctions, trade disputes, conflicts)
-- Infrastructure outages (power plant failures, transmission issues)
-- Policy changes (carbon pricing, renewable energy mandates)
-
-### Data Coverage
-- **Geographic Focus (as built):** NYISO, N.Y.C. zone (the original plan named PJM; see `docs/data-sources.md` for why it changed)
-- **Time Period:** 2019-2024 data; the backtest test window is 2023-01-01 to 2024-12-30
-- **Frequency:** Hourly day-ahead prices, forecast as 24-hour days
-
----
 
 ## Repository Structure
 
@@ -252,7 +199,7 @@ Measured on one zone (NYISO N.Y.C., day-ahead price) over 2023-01-01..2024-12-30
 ## Contact
 
 **Amina Ali Hussein**  
-aminaali9816@gmail.com | [LinkedIn](https://linkedin.com/in/amina-ali-hussein) | [GitHub](https://github.com/Ahussein9817)
+[LinkedIn](https://www.linkedin.com/in/ah9816/) | [GitHub](https://github.com/Ahussein9817)
 
 ---
 
