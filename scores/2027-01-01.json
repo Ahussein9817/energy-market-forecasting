@@ -1,0 +1,7 @@
+{
+ "target_date": "2027-01-01",
+ "served_kind": "model",
+ "late": true,
+ "mae_model": 5.33,
+ "mae_baseline": 2.36
+}
